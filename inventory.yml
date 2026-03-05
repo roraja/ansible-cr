@@ -1,0 +1,151 @@
+current-lxc:
+  hosts:
+    current-lxc-node:
+        ansible_host: 192.168.0.38
+  vars:
+    ansible_user: root
+
+beast_containers:
+  hosts:
+    pmox_container:
+        # ansible_host: 192.168.0.107
+        ansible_host: 192.168.0.121
+  vars:
+    ansible_user: root
+# devs:
+#   hosts:
+#     wave4:
+#         ansible_host: edge_linux_bugs4
+#     # xtrace-dev:
+#     #   ansible_host: 192.168.0.69
+#     #   http_port: 80
+#   vars:
+#     ansible_user: root
+pmoxconts-rdp:
+  hosts:
+    firefox_container_rdp:
+        ansible_host: 192.168.0.179
+  vars:
+    ansible_user: root
+
+vidivault-lxcs:
+  hosts:
+    vidi-vault-node:
+        ansible_host: 192.168.0.173
+  vars:
+    ansible_user: root
+
+
+jim-containers:
+  hosts:
+    vidi-vault:
+        ansible_host: 192.168.0.183
+    # devmate-ydl:
+    #     ansible_host: 192.168.0.95
+  vars:
+    ansible_user: root
+
+pmoxconts:
+  hosts:
+    firefox_container:
+        ansible_host: 192.168.0.153
+  vars:
+    ansible_user: root
+# slow:
+#   hosts:
+#     # test_container:
+#     #     ansible_host: 172.17.0.5
+#     pmox_container:
+#         ansible_host: 192.168.0.76
+#     slow_4c_4g:
+#         ansible_host: 192.168.0.177
+#   vars:
+#     ansible_user: root
+
+az_vms:
+  hosts:
+    algo-hyd:
+        ansible_host: 20.244.33.135
+  vars:
+    ansible_user: rohan1020
+
+homedevs:
+  hosts:
+    beast_pmox:
+        ansible_host: beast
+  vars:
+    ansible_user: rohan1020
+
+hyd_desktops:
+  hosts:
+    hyd_pc_wsl:
+        ansible_host: hyd_pc_wsl
+  vars:
+    ansible_user: roraja
+
+crdevs6:
+  hosts:
+    wave6:
+        ansible_host: edge_bugs6
+        # ansible_ssh_private_key_file: /Users/rohanraja/.ssh/id_rsa
+  vars:
+    ansible_user: roraja
+
+crdevs_4:
+  hosts:
+    wave4:
+        ansible_host: edge_linux_bugs4
+        # ansible_ssh_private_key_file: /Users/rohanraja/.ssh/id_rsa
+  vars:
+    ansible_user: roraja
+
+crdevs:
+  hosts:
+    localhost:
+          ansible_connection: local
+  vars:
+    ansible_user: roraja
+
+beastdevs:
+  hosts:
+    dev01:
+        ansible_host: 192.168.0.19
+  vars:
+    ansible_user: root
+
+pis:
+  hosts:
+    pi5:
+        ansible_host: 192.168.0.147
+  vars:
+    ansible_user: pi
+
+pmox:
+  hosts:
+    # local:
+    #     ansible_host: 192.168.0.49
+    local:
+      ansible_connection: local
+      ansible_python_interpreter: /usr/local/bin/python3.12
+  vars:
+    ansible_user: root
+    proxmox_host_ip: 192.168.0.123
+    container_name: test-lxc
+    container_password: password
+    container_id_param: 150
+    proxmox_node_name: proxmox
+
+pmox_beast:
+  hosts:
+    # local:
+    #     ansible_host: 192.168.0.49
+    local:
+      ansible_connection: local
+      ansible_python_interpreter: /usr/local/bin/python3.12
+  vars:
+    ansible_user: root
+    proxmox_host_ip: 192.168.0.196
+    container_name: test-lxc
+    container_password: password
+    container_id_param: 112
+    proxmox_node_name: proxmox-beast

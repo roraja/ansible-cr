@@ -1,0 +1,112 @@
+---
+  - name: Create Chromium root directory
+    file:
+      path: "{{ chromium_root }}"
+      state: directory
+      mode: '0755'
+
+  - name: Install dependencies
+    become: true
+    apt:
+      name: git
+      state: present
+      update_cache: yes
+
+  - name: Clone Microsoft depot tools
+    git:
+      repo: https://microsoft.visualstudio.com/DefaultCollection/Edge/_git/chromium.depot_tools.cr-contrib
+      dest: "{{ chromium_root }}/chromium.depot_tools.cr-contrib"
+      clone: yes
+    register: ms_depot_tools
+
+  - name: Remove existing Google depot_tools if exists
+    file:
+      path: "{{ home_dir }}/depot_tools"
+      state: absent
+    when: ms_depot_tools.changed
+
+  - name: Clone Google depot_tools
+    git:
+      repo: https://chromium.googlesource.com/chromium/tools/depot_tools.git
+      dest: "{{ home_dir }}/depot_tools"
+      clone: yes
+
+  - name: Fetch Chromium source code
+    environment:
+      PATH: "{{ home_dir }}/depot_tools:{{ ansible_env.PATH }}"
+    shell: |
+      mkdir -p .vscode/logs
+      fetch --nohooks chromium 2>&1 | tee .vscode/logs/fetch_chromium_$(date +%Y%m%d_%H%M%S).log
+    args:
+      chdir: "{{ chromium_root }}"
+      creates: "{{ chromium_root }}/src"
+    register: fetch_result
+    failed_when: fetch_result.rc != 0
+
+  - name: Install build dependencies
+    environment:
+      PATH: "{{ home_dir }}/depot_tools:{{ ansible_env.PATH }}"
+    shell: |
+      mkdir -p .vscode/logs
+      ./build/install-build-deps.sh 2>&1 | tee .vscode/logs/install_build_deps_$(date +%Y%m%d_%H%M%S).log
+    args:
+      chdir: "{{ chromium_root }}/src"
+    register: deps_result
+    failed_when: deps_result.rc != 0
+
+  - name: Run hooks
+    environment:
+      PATH: "{{ home_dir }}/depot_tools:{{ ansible_env.PATH }}"
+    shell: |
+      mkdir -p .vscode/logs
+      gclient runhooks 2>&1 | tee .vscode/logs/gclient_runhooks_$(date +%Y%m%d_%H%M%S).log
+    args:
+      chdir: "{{ chromium_root }}/src"
+    register: hooks_result
+    failed_when: hooks_result.rc != 0
+
+  - name: Add Microsoft depot_tools to PATH in .bashrc
+    lineinfile:
+      path: "{{ home_dir }}/.bashrc"
+      line: 'export PATH="{{ chromium_root }}/chromium.depot_tools.cr-contrib:{{ chromium_root }}/chromium.depot_tools.cr-contrib/scripts:$PATH"'
+      state: present
+
+  - name: Sync dependencies
+    environment:
+      PATH: "{{ chromium_root }}/chromium.depot_tools.cr-contrib:{{ chromium_root }}/chromium.depot_tools.cr-contrib/scripts:{{ ansible_env.PATH }}"
+    shell: |
+      mkdir -p .vscode/logs
+      gclient sync 2>&1 | tee .vscode/logs/gclient_sync_$(date +%Y%m%d_%H%M%S).log
+    args:
+      chdir: "{{ chromium_root }}/src"
+    register: sync_result
+    failed_when: sync_result.rc != 0
+
+  - name: Build Chromium - autogn
+    environment:
+      PATH: "{{ chromium_root }}/chromium.depot_tools.cr-contrib:{{ chromium_root }}/chromium.depot_tools.cr-contrib/scripts:{{ ansible_env.PATH }}"
+    shell: |
+      mkdir -p .vscode/logs
+      autogn x64 release 2>&1 | tee .vscode/logs/autogn_x64_release_$(date +%Y%m%d_%H%M%S).log
+    args:
+      chdir: "{{ chromium_root }}/src"
+    register: autogn_result
+    failed_when: autogn_result.rc != 0
+
+  - name: Build Chromium - autoninja
+    environment:
+      PATH: "{{ chromium_root }}/chromium.depot_tools.cr-contrib:{{ chromium_root }}/chromium.depot_tools.cr-contrib/scripts:{{ ansible_env.PATH }}"
+    shell: |
+      mkdir -p .vscode/logs
+      autoninja -C out/release_x64 chrome 2>&1 | tee .vscode/logs/autoninja_chrome_$(date +%Y%m%d_%H%M%S).log
+    tags: debug
+    args:
+      chdir: "{{ chromium_root }}/src"
+    register: autoninja_result
+    failed_when: autoninja_result.rc != 0
+
+  - name: Display completion message
+    debug:
+      msg: 
+        - "Chromium setup and build completed!"
+        - "You can run Chromium with: {{ chromium_root }}/src/out/release_x64/chrome"

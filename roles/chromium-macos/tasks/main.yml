@@ -1,0 +1,97 @@
+---
+  - name: Create Chromium root directory
+    file:
+      path: "{{ chromium_root }}"
+      state: directory
+      mode: '0755'
+
+  - name: Check if Homebrew is installed
+    stat:
+      path: /opt/homebrew/bin/brew
+    register: homebrew_check
+
+  - name: Install Homebrew
+    shell: |
+      /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    when: not homebrew_check.stat.exists
+    register: brew_install
+
+  - name: Add Homebrew to PATH for Apple Silicon
+    lineinfile:
+      path: "{{ home_dir }}/.zshrc"
+      line: 'eval "$(/opt/homebrew/bin/brew shellenv)"'
+      state: present
+      create: yes
+    when: ansible_architecture == "arm64"
+
+  - name: Install Git Credential Manager
+    homebrew_cask:
+      name: git-credential-manager
+      state: present
+
+  - name: Clone Microsoft depot tools
+    git:
+      repo: https://microsoft.visualstudio.com/DefaultCollection/Edge/_git/chromium.depot_tools.cr-contrib
+      dest: "{{ chromium_root }}/chromium.depot_tools.cr-contrib"
+      clone: yes
+    register: ms_depot_tools
+
+  - name: Add Microsoft depot_tools to PATH in .zshrc
+    blockinfile:
+      path: "{{ home_dir }}/.zshrc"
+      marker: "# {mark} ANSIBLE MANAGED BLOCK - Chromium depot_tools"
+      block: |
+        export PATH="$PATH:{{ chromium_root }}/chromium.depot_tools.cr-contrib"
+        export PATH="$PATH:{{ chromium_root }}/chromium.depot_tools.cr-contrib/scripts"
+        export FORCE_MAC_TOOLCHAIN=1
+      state: present
+      create: yes
+
+  - name: Source .zshrc to update PATH
+    shell: source {{ home_dir }}/.zshrc
+    args:
+      executable: /bin/zsh
+
+  - name: Fetch Chromium source code
+    environment:
+      PATH: "{{ chromium_root }}/chromium.depot_tools.cr-contrib:{{ chromium_root }}/chromium.depot_tools.cr-contrib/scripts:{{ ansible_env.PATH }}"
+      FORCE_MAC_TOOLCHAIN: "1"
+    shell: |
+      mkdir -p {{ chromium_root }}/.vscode/logs
+      caffeinate fetch chromium 2>&1 | tee {{ chromium_root }}/.vscode/logs/fetch_chromium_$(date +%Y%m%d_%H%M%S).log
+    args:
+      chdir: "{{ chromium_root }}"
+      creates: "{{ chromium_root }}/src"
+      executable: /bin/zsh
+    register: fetch_result
+    failed_when: fetch_result.rc != 0
+
+  - name: Display message about RBE setup
+    debug:
+      msg:
+        - "Chromium source code fetched successfully!"
+        - "Next steps:"
+        - "1. Follow RBE setup instructions: https://aka.ms/rbe"
+        - "2. Update Microsoft Defender exclusions if installed"
+        - "3. Run 'cd {{ chromium_root }}/src && autogn arm64 release && autoninja -C out/release_arm64 chrome'"
+        - ""
+        - "To build Chromium, ensure you have sourced your .zshrc:"
+        - "  source ~/.zshrc"
+        - "  cd {{ chromium_root }}/src"
+        - "  autogn arm64 release"
+        - "  autoninja -C out/release_arm64 chrome"
+
+  - name: Check if Microsoft Defender is installed
+    stat:
+      path: /Library/Application Support/Microsoft/Defender
+    register: defender_check
+
+  - name: Display Microsoft Defender exclusion reminder
+    debug:
+      msg:
+        - "Microsoft Defender detected on your system."
+        - "Please add the following exclusions for faster builds:"
+        - "  - {{ chromium_root }}"
+        - "  - {{ home_dir }}/.cache"
+        - "Refer to: https://microsoft-defender-exclusions"
+    when: defender_check.stat.exists

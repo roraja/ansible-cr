@@ -1,0 +1,4 @@
+---
+# Default variables for chromium-macos role
+chromium_root: "{{ ansible_env.HOME }}/chromium"
+home_dir: "{{ ansible_env.HOME }}"

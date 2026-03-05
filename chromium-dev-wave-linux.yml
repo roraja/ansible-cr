@@ -1,0 +1,36 @@
+- name: Chromium dev linux
+  hosts: crdevs
+  vars:
+    chromium_root: "/workspace/cr_tmp1"
+    home_dir: "{{ ansible_env.HOME }}"
+  roles:
+    - role: ssh_setup
+    
+    # Install Oh My Zsh with essential plugins first
+    - role: oh-my-zsh
+      omz_change_shell: true
+    
+    # Then stow your dotfiles (which includes zsh configs)
+    - role: dotfiles
+
+    # - role: ansible-role-docker
+    #   become: true
+
+    - role: ansible-role-nvm
+      nodejs_version: "20"
+    - role: devmate
+
+    # - role: chromium-linux
+    # - role: linux-remoting
+  # tasks:
+  # - name: Clone xtrace-core repository
+  #   git:
+  #     repo: git@github.com:rohanraja/xtrace-core.git
+  #     dest: "{{ ansible_env.HOME }}/src/xtrace-core"
+
+  # - name: Install xtrace-core
+  #   shell: node scripts/install.user.js
+  #   args:
+  #     chdir: "{{ ansible_env.HOME }}/src/xtrace-core"
+  #   register: install_result
+  #   failed_when: install_result.rc != 0
